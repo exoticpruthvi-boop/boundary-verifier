@@ -18,3 +18,5 @@ __pycache__/
 .env
 report.json
 report.json
+
+server.log
