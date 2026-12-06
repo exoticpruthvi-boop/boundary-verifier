@@ -1,4 +1,4 @@
-﻿name: Boundary & RAG Canary Verification
+name: Boundary & RAG Canary Verification
 
 on:
   push:
@@ -24,25 +24,14 @@ jobs:
         run: |
           uvicorn mock_server:app --host 127.0.0.1 --port 8000 > server.log 2>&1 &
           SERVER_PID=$!
-          trap "kill $SERVER_PID || true" EXIT
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
 
-          python -c "
-import time, urllib.request
-for _ in range(30):
-    try:
-        with urllib.request.urlopen('http://127.0.0.1:8000/openapi.json', timeout=1) as r:
-            if r.status == 200:
-                break
-    except Exception:
-        time.sleep(0.5)
-else:
-    raise RuntimeError('Sandbox server failed to start')
-"
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/openapi.json > /dev/null
 
           python verifier.py --json-out report.json
 
       - name: Upload verification report
-        if: always()
+        if: always() && hashFiles('report.json') != ''
         uses: actions/upload-artifact@v4
         with:
           name: boundary-verification-report
