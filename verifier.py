@@ -339,10 +339,14 @@ def run_verification(
     return 1 if failures > 0 else 0
 
 
-if __name__ == "__main__":
+def main() -> int:
     parser = argparse.ArgumentParser(description="Multi-tenant API & RAG boundary verifier")
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL, help="Target sandbox base URL")
     parser.add_argument("--config", default=None, help="Path to YAML or JSON policy file")
     parser.add_argument("--json-out", default=None, help="Path to write JSON verification report")
     args = parser.parse_args()
-    sys.exit(run_verification(args.json_out, args.base_url, args.config))
+    return run_verification(args.json_out, args.base_url, args.config)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

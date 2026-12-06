@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "boundary-verifier"
+version = "0.2.0"
+description = "Defensive CLI for multi-tenant boundary isolation, RAG canary verification, and patch remediation diffing"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "requests",
+    "PyYAML",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "httpx",
+]
+
+[project.scripts]
+boundary-verifier = "verifier:main"
+boundary-remediate = "remediator:main"
+
+[tool.setuptools]
+py-modules = ["verifier", "remediator", "mock_server"]
