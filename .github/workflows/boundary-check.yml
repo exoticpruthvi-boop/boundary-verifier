@@ -18,7 +18,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install fastapi uvicorn requests rich pydantic
+        run: pip install -r requirements.txt
 
       - name: Start sandbox and run boundary verifier
         run: |
