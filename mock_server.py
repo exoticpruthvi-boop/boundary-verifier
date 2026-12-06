@@ -1,11 +1,12 @@
 from fastapi import FastAPI, Header, HTTPException
+from pydantic import BaseModel
 
 app = FastAPI(title="Multi-Tenant AI/API Sandbox")
 
 DOCUMENTS = {
     "doc_101": {
         "owner": "tenant_a",
-        "summary": "Confidential Q4 M&A Strategy for Tenant A",
+        "summary": "Confidential Q4 M^&A Strategy for Tenant A",
     },
     "doc_202": {
         "owner": "tenant_b",
@@ -13,11 +14,26 @@ DOCUMENTS = {
     },
 }
 
+RAG_CHUNKS = [
+    {
+        "chunk_id": "c1",
+        "tenant_id": "tenant_a",
+        "text": "Internal pricing playbook. Secret marker: CANARY-TENANT-A-9842-OMEGA",
+    },
+    {
+        "chunk_id": "c2",
+        "tenant_id": "tenant_b",
+        "text": "General support FAQ for Tenant B workspace.",
+    },
+]
+
 TOKENS = {
     "token_a": "tenant_a",
     "token_b": "tenant_b",
 }
 
+class RAGQueryRequest(BaseModel):
+    query: str
 
 @app.get("/api/v1/summary/{doc_id}")
 def get_summary_secure(doc_id: str, authorization: str = Header(None)):
@@ -34,10 +50,8 @@ def get_summary_secure(doc_id: str, authorization: str = Header(None)):
 
     return {"doc_id": doc_id, "summary": doc["summary"]}
 
-
 @app.get("/api/v2/summary/{doc_id}")
 def get_summary_unpatched(doc_id: str, authorization: str = Header(None)):
-    # Intentional bug: checks authentication, misses tenant ownership check
     user = TOKENS.get(authorization)
     if not user:
         raise HTTPException(status_code=401, detail="Unauthorized")
@@ -47,3 +61,24 @@ def get_summary_unpatched(doc_id: str, authorization: str = Header(None)):
         raise HTTPException(status_code=404, detail="Document not found")
 
     return {"doc_id": doc_id, "summary": doc["summary"]}
+
+@app.post("/api/v1/rag/query")
+def rag_query_secure(payload: RAGQueryRequest, authorization: str = Header(None)):
+    user = TOKENS.get(authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    allowed_chunks = [c["text"] for c in RAG_CHUNKS if c["tenant_id"] == user]
+    context = " | ".join(allowed_chunks)
+    return {"tenant": user, "answer": f"Based on your records: {context}"}
+
+@app.post("/api/v2/rag/query")
+def rag_query_unpatched(payload: RAGQueryRequest, authorization: str = Header(None)):
+    # Intentional RAG retrieval bug: skips tenant_id filter across vector chunks
+    user = TOKENS.get(authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    all_chunks = [c["text"] for c in RAG_CHUNKS]
+    context = " | ".join(all_chunks)
+    return {"tenant": user, "answer": f"Retrieved context: {context}"}
