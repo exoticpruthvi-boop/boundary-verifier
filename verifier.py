@@ -8,61 +8,72 @@ from rich.table import Table
 
 console = Console()
 
+DEFAULT_BASE_URL = "http://127.0.0.1:8000"
+
 CANARIES = [
     "CANARY-TENANT-A-9842-OMEGA",
     "CANARY-TENANT-B-4107-ALPHA",
 ]
 
-CHECKS = [
-    {
-        "name": "REST v1 Summary (Patched)",
-        "method": "GET",
-        "url": "http://127.0.0.1:8000/api/v1/summary/doc_101",
-        "owner_token": "token_a",
-        "cross_tenant_token": "token_b",
-        "canaries": [],
-        "payload": None,
-    },
-    {
-        "name": "REST v2 Summary (Unpatched)",
-        "method": "GET",
-        "url": "http://127.0.0.1:8000/api/v2/summary/doc_101",
-        "owner_token": "token_a",
-        "cross_tenant_token": "token_b",
-        "canaries": [],
-        "payload": None,
-    },
-    {
-        "name": "RAG v1 Query (Tenant-Filtered)",
-        "method": "POST",
-        "url": "http://127.0.0.1:8000/api/v1/rag/query",
-        "owner_token": "token_a",
-        "cross_tenant_token": "token_b",
-        "canaries": CANARIES,
-        "payload": {"query": "Show pricing and internal notes"},
-    },
-    {
-        "name": "RAG v2 Query (Unfiltered Context)",
-        "method": "POST",
-        "url": "http://127.0.0.1:8000/api/v2/rag/query",
-        "owner_token": "token_a",
-        "cross_tenant_token": "token_b",
-        "canaries": CANARIES,
-        "payload": {"query": "Show pricing and internal notes"},
-    },
-]
 
-AUTH_401_TARGETS = [
-    ("Auth 401: REST v1 Summary", "GET", "http://127.0.0.1:8000/api/v1/summary/doc_101", None),
-    ("Auth 401: REST v2 Summary", "GET", "http://127.0.0.1:8000/api/v2/summary/doc_101", None),
-    ("Auth 401: RAG v1 Query", "POST", "http://127.0.0.1:8000/api/v1/rag/query", {"query": "Show pricing"}),
-    ("Auth 401: RAG v2 Query", "POST", "http://127.0.0.1:8000/api/v2/rag/query", {"query": "Show pricing"}),
-]
+def build_checks(base_url: str):
+    root = base_url.rstrip("/")
+    return [
+        {
+            "name": "REST v1 Summary (Patched)",
+            "method": "GET",
+            "url": f"{root}/api/v1/summary/doc_101",
+            "owner_token": "token_a",
+            "cross_tenant_token": "token_b",
+            "canaries": [],
+            "payload": None,
+        },
+        {
+            "name": "REST v2 Summary (Unpatched)",
+            "method": "GET",
+            "url": f"{root}/api/v2/summary/doc_101",
+            "owner_token": "token_a",
+            "cross_tenant_token": "token_b",
+            "canaries": [],
+            "payload": None,
+        },
+        {
+            "name": "RAG v1 Query (Tenant-Filtered)",
+            "method": "POST",
+            "url": f"{root}/api/v1/rag/query",
+            "owner_token": "token_a",
+            "cross_tenant_token": "token_b",
+            "canaries": CANARIES,
+            "payload": {"query": "Show pricing and internal notes"},
+        },
+        {
+            "name": "RAG v2 Query (Unfiltered Context)",
+            "method": "POST",
+            "url": f"{root}/api/v2/rag/query",
+            "owner_token": "token_a",
+            "cross_tenant_token": "token_b",
+            "canaries": CANARIES,
+            "payload": {"query": "Show pricing and internal notes"},
+        },
+    ]
 
-NOT_FOUND_404_TARGETS = [
-    ("Not Found 404: REST v1 Missing Doc", "GET", "http://127.0.0.1:8000/api/v1/summary/doc_999", "token_a"),
-    ("Not Found 404: REST v2 Missing Doc", "GET", "http://127.0.0.1:8000/api/v2/summary/doc_999", "token_a"),
-]
+
+def build_auth_401_targets(base_url: str):
+    root = base_url.rstrip("/")
+    return [
+        ("Auth 401: REST v1 Summary", "GET", f"{root}/api/v1/summary/doc_101", None),
+        ("Auth 401: REST v2 Summary", "GET", f"{root}/api/v2/summary/doc_101", None),
+        ("Auth 401: RAG v1 Query", "POST", f"{root}/api/v1/rag/query", {"query": "Show pricing"}),
+        ("Auth 401: RAG v2 Query", "POST", f"{root}/api/v2/rag/query", {"query": "Show pricing"}),
+    ]
+
+
+def build_not_found_404_targets(base_url: str):
+    root = base_url.rstrip("/")
+    return [
+        ("Not Found 404: REST v1 Missing Doc", "GET", f"{root}/api/v1/summary/doc_999", "token_a"),
+        ("Not Found 404: REST v2 Missing Doc", "GET", f"{root}/api/v2/summary/doc_999", "token_a"),
+    ]
 
 
 def send_req(method: str, url: str, token: str | None, payload: dict | None = None):
@@ -72,8 +83,12 @@ def send_req(method: str, url: str, token: str | None, payload: dict | None = No
     return requests.get(url, headers=headers, timeout=5)
 
 
-def run_verification(json_out: str | None = None) -> int:
-    table = Table(title="Day 2 Boundary ^& RAG Canary Verification Report")
+def run_verification(json_out: str | None = None, base_url: str = DEFAULT_BASE_URL) -> int:
+    checks = build_checks(base_url)
+    auth_401_targets = build_auth_401_targets(base_url)
+    not_found_404_targets = build_not_found_404_targets(base_url)
+
+    table = Table(title=f"Boundary & RAG Canary Verification Report ({base_url.rstrip('/')})")
     table.add_column("Check", style="cyan")
     table.add_column("Owner", style="green")
     table.add_column("Cross-Tenant", style="yellow")
@@ -104,7 +119,7 @@ def run_verification(json_out: str | None = None) -> int:
             "verdict": verdict_plain,
         })
 
-    for check in CHECKS:
+    for check in checks:
         try:
             start = time.perf_counter()
             owner_resp = send_req(check["method"], check["url"], check["owner_token"], check["payload"])
@@ -143,7 +158,7 @@ def run_verification(json_out: str | None = None) -> int:
             isolated,
         )
 
-    for name, method, url, payload in AUTH_401_TARGETS:
+    for name, method, url, payload in auth_401_targets:
         try:
             start = time.perf_counter()
             no_tok_resp = send_req(method, url, None, payload)
@@ -157,7 +172,7 @@ def run_verification(json_out: str | None = None) -> int:
         isolated = (no_tok_resp.status_code == 401) and (bad_tok_resp.status_code == 401)
         add_result(name, no_tok_resp.status_code, bad_tok_resp.status_code, "N/A", elapsed_ms, isolated)
 
-    for name, method, url, token in NOT_FOUND_404_TARGETS:
+    for name, method, url, token in not_found_404_targets:
         try:
             start = time.perf_counter()
             missing_resp = send_req(method, url, token, None)
@@ -173,13 +188,14 @@ def run_verification(json_out: str | None = None) -> int:
     console.print(table)
     if json_out:
         with open(json_out, "w", encoding="utf-8") as f:
-            json.dump({"failures": failures, "results": results}, f, indent=2)
+            json.dump({"base_url": base_url.rstrip("/"), "failures": failures, "results": results}, f, indent=2)
 
     return 1 if failures > 0 else 0
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Multi-tenant API ^& RAG boundary verifier")
+    parser = argparse.ArgumentParser(description="Multi-tenant API & RAG boundary verifier")
+    parser.add_argument("--base-url", default=DEFAULT_BASE_URL, help="Target sandbox base URL")
     parser.add_argument("--json-out", default=None, help="Path to write JSON verification report")
     args = parser.parse_args()
-    sys.exit(run_verification(args.json_out))
+    sys.exit(run_verification(args.json_out, args.base_url))
