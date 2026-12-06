@@ -19,6 +19,7 @@ jobs:
 
       - name: Install dependencies
         run: pip install -r requirements.txt
+        pip install -e .
 
       - name: Run fault-injection regression tests
         run: python -m pytest -v
