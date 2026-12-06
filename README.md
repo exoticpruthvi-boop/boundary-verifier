@@ -1,7 +1,12 @@
 # boundary-verifier
 
-Automated CI/CD boundary and patch verification CLI for detecting multi-tenant authorization drift and cross-tenant RAG context leakage.
+Automated multi-tenant API isolation and RAG canary leak verification suite with a FastAPI sandbox and GitHub Actions CI gate.
 
-## Day 1 Baseline
-- `mock_server.py`: Local FastAPI multi-tenant sandbox with compliant `/api/v1` and unpatched `/api/v2` routes.
-- `verifier.py`: Sends owner and cross-tenant requests, compares responses and status codes, and exits with code `1` on boundary failures.
+## Quick Start (Local)
+
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn mock_server:app --host 127.0.0.1 --port 8000python verifier.py --base-url http://127.0.0.1:8000 --json-out report.json
+python verifier.py --base-url http://127.0.0.1:8000 --json-out report.json
