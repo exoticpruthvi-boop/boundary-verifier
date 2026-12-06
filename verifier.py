@@ -226,10 +226,27 @@ def run_verification(json_out: str | None = None, base_url: str = DEFAULT_BASE_U
         isolated = missing_resp.status_code == 404
         add_result(name, missing_resp.status_code, "-", "N/A", elapsed_ms, isolated)
 
+    total = len(results)
+    passed = sum(1 for r in results if r["verdict"] == "PASS")
+    success_rate = round((passed / total) * 100, 1) if total else 0.0
+
     console.print(table)
+    console.print(f"Summary: Passed {passed}/{total} ({success_rate}%) | Failures: {failures}")
+
     if json_out:
         with open(json_out, "w", encoding="utf-8") as f:
-            json.dump({"base_url": base_url.rstrip("/"), "failures": failures, "results": results}, f, indent=2)
+            json.dump(
+                {
+                    "base_url": base_url.rstrip("/"),
+                    "total_checks": total,
+                    "passed": passed,
+                    "failures": failures,
+                    "success_rate_pct": success_rate,
+                    "results": results,
+                },
+                f,
+                indent=2,
+            )
 
     return 1 if failures > 0 else 0
 
