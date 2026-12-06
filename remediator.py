@@ -48,6 +48,27 @@ def load_report(path: Path) -> dict[str, Any]:
     return data
 
 
+FIX_SNIPPETS: dict[str, str] = {
+    "rest_isolation": (
+        'if doc["owner"] != authenticated_tenant:\n'
+        '    raise HTTPException(status_code=403, detail="Forbidden")'
+    ),
+    "rag_canary_or_injection": (
+        'chunks = [c for c in retrieve_chunks(query) if c["tenant_id"] == authenticated_tenant]\n'
+        'prompt = f"Use only trusted context:\n{format_chunks(chunks)}"'
+    ),
+    "auth_401": (
+        'tenant = verify_bearer_token(authorization)\n'
+        'if not tenant:\n'
+        '    raise HTTPException(status_code=401, detail="Unauthorized")'
+    ),
+    "not_found_404": (
+        'record = store.get_for_tenant(resource_id, authenticated_tenant)\n'
+        'if not record:\n'
+        '    raise HTTPException(status_code=404, detail="Not found")'
+    ),
+}
+
 def classify_check(check: dict[str, Any]) -> str:
     name = str(check.get("name", "")).lower()
     canary = str(check.get("canary_leak", "")).upper()
@@ -140,6 +161,8 @@ def main() -> int:
             print(f"Remediation Playbook for {args.report}:")
             for item in plan:
                 print(f"- [{item['category']}] {item['title']}: {item['fix']}")
+                if item.get("fix_snippet"):
+                    print(f"  Snippet: {item['fix_snippet']}")
 
     if args.baseline and args.after:
         before_data = load_report(args.baseline)
