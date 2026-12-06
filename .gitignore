@@ -1,0 +1,18 @@
+﻿# boundary-verifier
+
+A lightweight verification CLI for detecting multi-tenant authorization drift and unpatched endpoint regressions across API versions.
+
+## Day 1 Baseline
+- `mock_server.py`: Local FastAPI multi-tenant sandbox (`tenant_a` vs. `tenant_b`) with a compliant `/api/v1` route and an unpatched `/api/v2` route missing ownership validation.
+- `verifier.py`: Sends owner and cross-tenant requests, compares responses and status codes, renders a terminal report, and exits with code `1` on boundary failures.
+
+## Quickstart
+```bash
+pip install fastapi uvicorn requests rich pydantic
+uvicorn mock_server:app --port 8000
+python verifier.py
+@'
+venv/
+__pycache__/
+*.pyc
+.env
