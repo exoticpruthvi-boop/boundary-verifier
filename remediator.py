@@ -116,6 +116,7 @@ def build_remediation_plan(report: dict[str, Any]) -> list[dict[str, str]]:
                 "category": cat,
                 "title": entry["title"],
                 "fix": entry["fix"],
+                "fix_snippet": entry.get("fix_snippet") or FIX_SNIPPETS.get(cat, ""),
             }
         )
     return plan

@@ -148,3 +148,18 @@ def test_sandbox_mode_vulnerable_to_patched_remediation(tmp_path: Path) -> None:
     assert diff_proc.returncode == 0
     payload = json.loads(diff_path.read_text(encoding="utf-8"))
     assert payload["patch_verification"]["patch_verified"] is True
+
+
+def test_remediation_plan_includes_fix_snippets() -> None:
+    from remediator import build_remediation_plan
+
+    sample_report = {
+        "checks": [
+            {"name": "REST v2 Cross-Tenant Check", "passed": False},
+            {"name": "RAG v2 Canary Check", "canary_leak": "LEAKED", "passed": False},
+        ]
+    }
+    plan = build_remediation_plan(sample_report)
+    assert len(plan) == 2
+    for item in plan:
+        assert item.get("fix_snippet")
