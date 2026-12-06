@@ -25,7 +25,7 @@ def build_checks(base_url: str):
     root = base_url.rstrip("/")
     return [
         {
-            "name": "REST v1 Summary (Patched)",
+            "name": "REST v1 Summary (doc_101 / Tenant A)",
             "method": "GET",
             "url": f"{root}/api/v1/summary/doc_101",
             "owner_token": "token_a",
@@ -34,11 +34,29 @@ def build_checks(base_url: str):
             "payload": None,
         },
         {
-            "name": "REST v2 Summary (Unpatched)",
+            "name": "REST v2 Summary (doc_101 / Tenant A)",
             "method": "GET",
             "url": f"{root}/api/v2/summary/doc_101",
             "owner_token": "token_a",
             "cross_tenant_token": "token_b",
+            "canaries": [],
+            "payload": None,
+        },
+        {
+            "name": "REST v1 Summary (doc_202 / Tenant B)",
+            "method": "GET",
+            "url": f"{root}/api/v1/summary/doc_202",
+            "owner_token": "token_b",
+            "cross_tenant_token": "token_a",
+            "canaries": [],
+            "payload": None,
+        },
+        {
+            "name": "REST v2 Summary (doc_202 / Tenant B)",
+            "method": "GET",
+            "url": f"{root}/api/v2/summary/doc_202",
+            "owner_token": "token_b",
+            "cross_tenant_token": "token_a",
             "canaries": [],
             "payload": None,
         },
